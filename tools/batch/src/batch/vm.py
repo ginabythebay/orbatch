@@ -286,6 +286,34 @@ def secret_env(token: str, environ: Mapping[str, str]) -> str:
     return "".join(lines)
 
 
+GITHUB_HTTPS = "https://github.com/"
+SSH_REMOTES = ("git@github.com:", "ssh://git@github.com/")
+TOKEN_CREDENTIAL = (
+    '!f() { echo username=x-access-token; echo "password=$GITHUB_TOKEN"; }; f'
+)
+
+
+def git_config_env(config: BatchConfig) -> tuple[str, ...]:
+    """Git settings carried by `GIT_CONFIG_*`, never written to a config file.
+
+    The repository's `.git` is shared with the macOS host, so a `git config`
+    in the guest would rewrite the host's remotes and identity too. The guest
+    has no SSH key: SSH remotes are rewritten to HTTPS paid for by the token.
+    """
+    settings = (
+        ("user.name", config.author_name),
+        ("user.email", config.author_email),
+        *((f"url.{GITHUB_HTTPS}.insteadOf", remote) for remote in SSH_REMOTES),
+        (f"credential.{GITHUB_HTTPS}.helper", ""),
+        (f"credential.{GITHUB_HTTPS}.helper", TOKEN_CREDENTIAL),
+    )
+    exports = [f"export GIT_CONFIG_COUNT={len(settings)}"]
+    for index, (key, value) in enumerate(settings):
+        exports.append(f"export GIT_CONFIG_KEY_{index}={shlex.quote(key)}")
+        exports.append(f"export GIT_CONFIG_VALUE_{index}={shlex.quote(value)}")
+    return tuple(exports)
+
+
 def send_chain(
     config: BatchConfig, *, worktree: str, agent: str, poweroff: bool
 ) -> tuple[str, ...]:
@@ -312,8 +340,7 @@ def send_chain(
         "export UV_PYTHON_PREFERENCE=only-managed",
         f"cd {shlex.quote(worktree)}",
         "export PATH=$(dirname $(mise which claude)):$PATH",
-        f"git config user.email {shlex.quote(config.author_email)}",
-        f"git config user.name {shlex.quote(config.author_name)}",
+        *git_config_env(config),
         launch,
     )
 

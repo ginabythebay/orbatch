@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import errno
 import json
+import os
 import shlex
 import subprocess
 from collections.abc import Callable, Mapping
@@ -27,8 +28,6 @@ from batch.models import (
     WrongAccountError,
 )
 from batch.testing.payloads import (
-    TEST_AUTHOR_EMAIL,
-    TEST_AUTHOR_NAME,
     TEST_COMMANDS,
     TEST_SLUG,
     TEST_TOKEN_ITEM,
@@ -48,6 +47,7 @@ from batch.vm import (
     debug_agent_command,
     disks_in_use,
     fetch_login,
+    git_config_env,
     keychain_argv,
     keychain_token,
     plan_batch_command,
@@ -96,6 +96,43 @@ class TestALazyConfig:
             )
 
 
+class GuestShell:
+    def __init__(self, root: Path) -> None:
+        self.home: Path = root / "home"
+        self.repo: Path = root / "repo"
+        self.home.mkdir()
+        self.repo.mkdir()
+        self.git("init", "-q")
+        self.config: Path = self.repo / ".git" / "config"
+
+    def _env(self) -> dict[str, str]:
+        return {
+            "PATH": os.environ["PATH"],
+            "HOME": str(self.home),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GITHUB_TOKEN": "gh-tok",
+        }
+
+    def git(self, *args: str) -> None:
+        _ = subprocess.run(["git", *args], cwd=self.repo, env=self._env(), check=True)
+
+    def run(self, batch: BatchConfig, command: str) -> str:
+        script = "\n".join((*git_config_env(batch), command))
+        return subprocess.run(
+            ["bash", "-c", script],
+            cwd=self.repo,
+            env=self._env(),
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+
+@pytest.fixture
+def guest(tmp_path: Path) -> GuestShell:
+    return GuestShell(tmp_path)
+
+
 class TestSendChain:
     def test_detached_chain_ends_in_an_unconditional_poweroff(self) -> None:
         sends = send_chain(
@@ -132,8 +169,7 @@ class TestSendChain:
             "export UV_PYTHON_PREFERENCE=only-managed",
             "cd issue-1499",
             "export PATH=$(dirname $(mise which claude)):$PATH",
-            f"git config user.email {shlex.quote(TEST_AUTHOR_EMAIL)}",
-            f"git config user.name {shlex.quote(TEST_AUTHOR_NAME)}",
+            *git_config_env(config(OTHER_SLUG)),
         )
 
     def test_the_guest_cds_into_the_path_relative_to_the_mount_root(self) -> None:
@@ -163,21 +199,49 @@ class TestSendChain:
     @pytest.mark.parametrize(
         ("field", "setting", "value"),
         [
-            ("author_name", "user.name", "Moist; poweroff"),
+            ("author_name", "user.name", "Moist; poweroff $(id)"),
             ("author_email", "user.email", "ada@example.com; poweroff"),
         ],
     )
-    def test_a_hostile_author_cannot_run_a_second_command(
-        self, field: str, setting: str, value: str
+    def test_a_hostile_author_reaches_git_verbatim(
+        self, guest: GuestShell, field: str, setting: str, value: str
     ) -> None:
-        hostile = replace(config(), **{field: value})
-
-        sends = send_chain(
-            hostile, worktree="issue-1499", agent="claude", poweroff=False
+        assert (
+            guest.run(replace(config(), **{field: value}), "git config " + setting)
+            == value
         )
 
-        line = next(send for send in sends if send.startswith(f"git config {setting}"))
-        assert shlex.split(line) == ["git", "config", setting, value]
+    def test_ssh_remotes_are_fetched_and_pushed_over_https(
+        self, guest: GuestShell
+    ) -> None:
+        guest.git("remote", "add", "origin", "git@github.com:acme/widgets.git")
+        guest.git("remote", "add", "other", "ssh://git@github.com/acme/other.git")
+
+        assert guest.run(
+            config(),
+            "git remote get-url --push origin; git remote get-url other",
+        ).splitlines() == [
+            "https://github.com/acme/widgets.git",
+            "https://github.com/acme/other.git",
+        ]
+
+    def test_github_credentials_come_from_the_token(self, guest: GuestShell) -> None:
+        answer = guest.run(
+            config(),
+            "printf 'protocol=https\\nhost=github.com\\n\\n' | git credential fill",
+        )
+
+        assert "username=x-access-token" in answer.splitlines()
+        assert "password=gh-tok" in answer.splitlines()
+
+    def test_the_shared_repository_config_is_left_untouched(
+        self, guest: GuestShell
+    ) -> None:
+        before = guest.config.read_text()
+
+        _ = guest.run(config(), "git config user.email")
+
+        assert guest.config.read_text() == before
 
     def test_no_secret_ever_reaches_a_send(self) -> None:
         sends = send_chain(
