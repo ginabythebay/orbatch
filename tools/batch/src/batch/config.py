@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Literal, cast
 
 CONFIG_FILENAME = "batch.toml"
-_SLUG = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+")
+SLUG = re.compile(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+")
 _COMMAND_KEYS = ("cli", "setup", "session", "agent", "plan_batch")
 _REPO_STRING_KEYS = ("author_name", "author_email", "github_token_item")
 _MODEL_KEYS = ("default", "plan", "implement", "review", "debug")
@@ -182,7 +182,7 @@ def _parse_repo(raw: object, problems: list[str]) -> _Repo | None:
         problems.append('repo: missing required key "slug"')
     elif not isinstance(value, str) or not value:
         problems.append('repo: "slug" must be a non-empty string')
-    elif not _SLUG.fullmatch(value):
+    elif not SLUG.fullmatch(value):
         problems.append('repo: "slug" must be "owner/name"')
     else:
         slug = value

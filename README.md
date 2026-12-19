@@ -49,6 +49,13 @@ model each step (`default`, `plan`, `implement`, `review`, `debug`) runs on.
 It belongs to that repo, not to this one, so `batch --repo PATH` (or a
 working directory inside the checkout) is what locates it.
 
+`batch init [DEST]` starts a new repo with a filled-in `batch.toml`, the
+scripts it names, `dev/lint`, Claude hooks and guidance, a GitHub Actions
+workflow and a Python package skeleton; `--typescript` adds a tsc-checked
+JavaScript layer. It asks for anything not passed as an option, writes files
+only, and refuses to overwrite any. The templates live in
+`tools/batch/src/batch/templates/`.
+
 `$XDG_CONFIG_HOME/orbatch/snippets.toml` (by default
 `~/.config/orbatch/snippets.toml`) lists the checkouts a `snippets` rollup
 covers. Each entry needs a `path`; the GitHub slug comes from that

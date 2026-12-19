@@ -1,0 +1,15 @@
+[vm]
+seed_image = "%%SEED_IMAGE%%"
+
+[repo]
+slug = "%%SLUG%%"
+author_name = "%%AUTHOR_NAME%%"
+author_email = "%%AUTHOR_EMAIL%%"
+github_token_item = "%%TOKEN_ITEM%%"
+
+[commands]
+cli = "batch"
+setup = "dev/setup-agent-vm"
+session = "dev/claude-session"
+agent = "dev/ralph"
+plan_batch = "dev/ralph-plan-batch"
