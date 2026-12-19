@@ -371,6 +371,17 @@ class TestRemove:
 
         assert manager.unpushed("fix-thing") is False
 
+    def test_a_branch_sharing_its_name_with_a_directory_is_checked_as_a_branch(
+        self, sc: Scratch
+    ) -> None:
+        (sc.repo / "examples").mkdir()
+        manager = StackManager(sc.repo, seed_image=sc.seed)
+        slot = manager.ensure_branch("examples", "main")
+        assert manager.unpushed("examples") is False
+
+        _ = git(slot.worktree, "commit", "--allow-empty", "-m", "local work")
+        assert manager.unpushed("examples") is True
+
     def test_a_branch_that_does_not_exist_has_nothing_unpushed(
         self, sc: Scratch
     ) -> None:
