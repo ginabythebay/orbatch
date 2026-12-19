@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Installs the dev tools in package.json (the TypeScript checker), with the
+# native tsc for both machines that share this checkout: the macOS host and
+# the Linux VM. A plain `npm ci` installs only the running machine's build,
+# leaving tsc broken on the other one.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# A new repo has no lockfile yet; the first run writes the one to commit.
+if [[ -f package-lock.json ]]; then
+    npm ci
+else
+    npm install
+fi
+version="$(node -p 'require("./node_modules/typescript/package.json").version')"
+# --force: npm otherwise refuses a package built for another OS.
+npm install --no-save --force \
+    "@typescript/typescript-darwin-arm64@$version" \
+    "@typescript/typescript-linux-arm64@$version"
