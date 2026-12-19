@@ -325,12 +325,13 @@ class StackManager:
         return bool(
             self._git(
                 "rev-list",
-                branch,
+                f"refs/heads/{branch}",
                 "--not",
                 "--remotes",
                 "--exclude",
                 branch,
                 "--branches",
+                "--",
             )
         )
 
