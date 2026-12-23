@@ -48,7 +48,7 @@ from batch.orchestrator import (
 from batch.reclaim import Reclaimer
 from batch.recovery import Recovery
 from batch.runtime import Runtime, watch
-from batch.scaffold import init
+from batch.scaffold import adopt, init
 from batch.stack import StackManager, main_repo, worktree_root
 from batch.state import BatchState
 from batch.teardown import Teardown
@@ -1133,3 +1133,4 @@ def plan(
 # group so it can share the context resolvers without importing back into it.
 cli.add_command(vwt)
 cli.add_command(init)
+cli.add_command(adopt)

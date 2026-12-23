@@ -53,7 +53,10 @@ working directory inside the checkout) is what locates it.
 scripts it names, `dev/lint`, Claude hooks and guidance, a GitHub Actions
 workflow and a Python package skeleton; `--typescript` adds a tsc-checked
 JavaScript layer. It asks for anything not passed as an option, writes files
-only, and refuses to overwrite any. The templates live in
+only, and refuses to overwrite any. `batch adopt [DEST]` adds just the
+batch layer — `batch.toml`, the scripts it names and their guidance — to an
+existing repository, taking the slug from its `origin`; it skips any file
+that already exists rather than merging into it. The templates live in
 `tools/batch/src/batch/templates/`.
 
 `$XDG_CONFIG_HOME/orbatch/snippets.toml` (by default

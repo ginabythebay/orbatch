@@ -3,8 +3,13 @@
 2. Read the test plan from the issue body of issue #{{ISSUE}} (under the "## Test Plan" section). Implement the tests and feature following that plan. Use the /tdd skill's incremental loop: one test at a time, minimal code to pass, then next test.
  - Earlier issues in this stack: {{PREDECESSORS}}. Read the "## Test Plan" section of each and assume their changes already exist in your branch.
 3. Check any feedback loops, including
+%%#exists:pyproject.toml%%
  - `uv run pytest`
+%%/exists:pyproject.toml%%
+%%#exists:dev/lint%%
  - `dev/lint`
+%%/exists:dev/lint%%
+ - whatever tests and checks the repository's CLAUDE.md names
  - The `review-diff` script. It spawns three fresh headless claude
    sessions (correctness, tests, conventions), each with no shared
    context with you, then a fourth that merges their reports into one
