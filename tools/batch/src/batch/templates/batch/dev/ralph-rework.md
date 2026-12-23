@@ -15,8 +15,15 @@
    and keep the change inside the scope of the PR and the
    issue: work the review asks for that belongs elsewhere becomes its own
    issue, not a bigger diff here.
-6. Run the feedback loops before you report anything as done: `uv run pytest`
-   and `dev/lint`. Fix every failure and warning.
+6. Run the feedback loops before you report anything as done, and fix every
+   failure and warning:
+%%#exists:pyproject.toml%%
+   - `uv run pytest`
+%%/exists:pyproject.toml%%
+%%#exists:dev/lint%%
+   - `dev/lint`
+%%/exists:dev/lint%%
+   - whatever tests and checks the repository's CLAUDE.md names
 7. **Land the work as new commits on this branch and push them.**
    Never rewrite history: no `commit --amend`, no `rebase`, no `reset`, no
    `push --force`. Descendant branches are cut from this branch's tip, and
